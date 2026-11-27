@@ -1026,6 +1026,7 @@ class NegmStoreHandler(http.server.BaseHTTPRequestHandler):
 
      store_whatsapp = "201042091016"
      wa_message = (
+         f"📱 واتساب العميل: {customer_whatsapp}\n"
          f"طلب جديد من NEGM STORE\n"
          f"رقم الطلب: {order_code}\n"
          f"اللعبة/التطبيق: {game_title}\n"

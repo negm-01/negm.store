@@ -6,7 +6,7 @@ import os
 import re
 import time
 import uuid
-from urllib.parse import unquote
+from urllib.parse import unquote, quote
 
 # ==============================================================================
 # 1. إعدادات المتجر الأساسية (عدّل أي رقم أو رابط من هنا بسهولة)
@@ -982,51 +982,68 @@ class NegmStoreHandler(http.server.BaseHTTPRequestHandler):
         receipt_full_path = os.path.join(RECEIPTS_DIR, receipt_filename)
 
         with open(receipt_full_path, "wb") as f:
-            f.write(receipt["data"])
+         f.write(receipt["data"])
 
-        game_id = fields.get("game_id", "")
-        game_title = fields.get("game_title", "")
-        package_name = fields.get("package_name", "")
-        price = int(fields.get("price", 0) or 0)
-        customer_whatsapp = fields.get("customer_whatsapp", "")
-        payment_method = fields.get("payment_method", "")
-        account_details = fields.get("account_details", "{}")
+     game_id = fields.get("game_id", "")
+     game_title = fields.get("game_title", "")
+     package_name = fields.get("package_name", "")
+     price = int(fields.get("price", 0) or 0)
+     customer_whatsapp = fields.get("customer_whatsapp", "")
+     payment_method = fields.get("payment_method", "")
+     account_details = fields.get("account_details", "{}")
 
-        conn = sqlite3.connect(DB_PATH)
-        c = conn.cursor()
-        c.execute(
-            """
-            INSERT INTO orders (
-                order_code, created_at, game_id, game_title, package_name,
-                price, customer_whatsapp, payment_method, account_details, receipt_path
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                order_code, created_at, game_id, game_title, package_name,
-                price, customer_whatsapp, payment_method, account_details, receipt_full_path,
-            ),
-        )
-        conn.commit()
-        conn.close()
+     conn = sqlite3.connect(DB_PATH)
+     c = conn.cursor()
+     c.execute(
+         """
+         INSERT INTO orders (
+             order_code, created_at, game_id, game_title, package_name,
+             price, customer_whatsapp, payment_method, account_details, receipt_path
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         """,
+         (
+             order_code, created_at, game_id, game_title, package_name,
+             price, customer_whatsapp, payment_method, account_details, receipt_full_path,
+         ),
+     )
+     conn.commit()
+     conn.close()
 
-        # حفظ سجل نصي مقروء + تنبيه فوري في شاشة البايثون عندك
-        summary = (
-            f"\n{'='*55}\n"
-            f"🔔 طلب جديد وصل الآن! [{order_code}] - {created_at}\n"
-            f"🎮 اللعبة/التطبيق: {game_title}\n"
-            f"📦 الباقة: {package_name} | السعر: {price} ج.م\n"
-            f"📱 واتساب العميل: {customer_whatsapp}\n"
-            f"💳 الدفع: {payment_method}\n"
-            f"🔑 بيانات الحساب: {account_details}\n"
-            f"🖼️ مكان الإيصال: receipts/{receipt_filename}\n"
-            f"{'='*55}\n"
-        )
-        print(summary)
-        with open(LOG_TXT_PATH, "a", encoding="utf-8") as log_f:
-            log_f.write(summary)
+     summary = (
+         f"\n{'='*55}\n"
+         f"🔔 طلب جديد وصل الآن! [{order_code}] - {created_at}\n"
+         f"🎮 اللعبة/التطبيق: {game_title}\n"
+         f"📦 الباقة: {package_name} | السعر: {price} ج.م\n"
+         f"📱 واتساب العميل: {customer_whatsapp}\n"
+         f"💳 الدفع: {payment_method}\n"
+         f"🔑 بيانات الحساب: {account_details}\n"
+         f"🖼️ مكان الإيصال: receipts/{receipt_filename}\n"
+         f"{'='*55}\n"
+     )
+     print(summary)
+     with open(LOG_TXT_PATH, "a", encoding="utf-8") as log_f:
+         log_f.write(summary)
 
-        self.send_json(200, {"ok": True, "order_code": order_code})
+     store_whatsapp = "201042091016"
+     wa_message = (
+         f"طلب جديد من NEGM STORE\n"
+         f"رقم الطلب: {order_code}\n"
+         f"اللعبة/التطبيق: {game_title}\n"
+         f"الباقة: {package_name} | السعر: {price} ج.م\n"
+         f"واتساب العميل: {customer_whatsapp}\n"
+         f"الدفع: {payment_method}\n"
+         f"بيانات الحساب: {account_details}"
+     )
+     whatsapp_url = f"https://wa.me/{store_whatsapp}?text={quote(wa_message)}"
 
+     self.send_json(
+         200,
+         {
+             "ok": True,
+             "order_code": order_code,
+             "whatsapp_url": whatsapp_url,
+         },
+     )
 
 class ThreadingHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
